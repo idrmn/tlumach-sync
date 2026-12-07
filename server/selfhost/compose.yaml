@@ -1,0 +1,36 @@
+# tlumach-server on a machine of your own, behind Caddy or `tailscale serve`; see README.md.
+name: tlumach
+
+services:
+  server:
+    build:
+      context: ../..
+      dockerfile: server/Dockerfile
+    image: tlumach-server
+    command: serve --listen 0.0.0.0:8080
+    restart: unless-stopped
+    # For `tailscale serve` on this machine; Caddy reaches the server over the compose network
+    ports:
+      - "127.0.0.1:8080:8080"
+    # PID 1 ignores SIGTERM unless it handles it; tini passes it on, so a stop takes no 10 s
+    init: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    volumes:
+      - data:/data
+
+  caddy:
+    image: docker.io/library/caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      TLUMACH_HOST: ${TLUMACH_HOST:?set TLUMACH_HOST in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+volumes:
+  data:
+  caddy:
