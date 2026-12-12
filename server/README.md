@@ -132,4 +132,35 @@ Back up `server.secret`, `blobs/` and a database copy made by SQLite (a plain co
 sudo -u tlumach sqlite3 /var/lib/tlumach/tlumach.db ".backup /var/lib/tlumach/backup.db"
 ```
 
-Roles and API: [okf/server/reference.md](../okf/server/reference.md).
+## Roles
+
+Top down. A person manages only people below their own role.
+
+- **Admin**: one person, set by `init --admin`; cannot be removed or demoted. All projects.
+- **Lead**: made Lead by the Admin. All projects, without membership.
+- **Editor, Translator**: project members. Only the projects they are added to.
+
+| Action | Effect | Who |
+|---|---|---|
+| Invite | Adds a person by name as Editor or Translator; someone already in the project keeps their role; an unknown name creates a person. Returns their connect key, the same in every project. | Admin, Lead |
+| Change role | Editor or Translator | Admin, Lead |
+| New key | Issues a new key; the old one stops at once | Admin, Lead |
+| Remove from project | Stops syncing the project; their work stays | Admin, Lead |
+| Make Lead, Remove Lead | A Lead works in all projects, creates projects, manages Editors and Translators | Admin |
+| Remove from server | Leaves all projects; the key stops working | Admin, Lead |
+
+## What each role may do in a project
+
+The server refuses anything else.
+
+| Action | Admin | Lead | Editor | Translator |
+|---|---|---|---|---|
+| Files (add, update, delete), project settings, ignored words, rules turned off | yes | yes | no | no |
+| Hide rows, Pre-translate, Upload translations | yes | yes | no | no |
+| Approve or take approval off, Replace all | yes | yes | yes | no |
+| Edit or delete a term | yes | yes | yes | no |
+| Add a term | yes | yes | yes | yes |
+| Save a translation, write comments | yes | yes | yes | yes |
+| Delete someone else's comment | yes | yes | no | no |
+
+Anyone deletes their own last comment in an open thread.
