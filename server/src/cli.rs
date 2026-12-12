@@ -12,6 +12,7 @@ usage: tlumach-server <command> [--data DIR]
   serve --listen ADDR              run the sync server, as 127.0.0.1:8080
   new-key NAME                     print a new connect key for the person who lost theirs; the
                                    old one stops working
+  import DIR                       add the projects the web app exported to DIR, the server stopped
 
 The data folder is --data, else $TLUMACH_DATA, else the current folder.";
 
@@ -29,6 +30,7 @@ pub enum Command {
     Init { public_host: String, admin: String },
     Serve { listen: SocketAddr },
     NewKey { name: String },
+    Import { export: PathBuf },
 }
 
 pub fn parse(args: &[String]) -> Result<Invocation, String> {
@@ -67,6 +69,9 @@ pub fn parse(args: &[String]) -> Result<Invocation, String> {
         },
         ["new-key", name] => Command::NewKey {
             name: (*name).to_owned(),
+        },
+        ["import", export] => Command::Import {
+            export: PathBuf::from(export),
         },
         _ => return Err("unknown command".to_owned()),
     };

@@ -9,7 +9,7 @@ use rusqlite::OptionalExtension as _;
 use serde::de::DeserializeOwned;
 use tlumach_sync::authorization::PROTOCOL;
 use tlumach_sync::signing;
-use tlumach_sync::{Authorization, FileHash, HttpRequest, UserId, VerifyError};
+use tlumach_sync::{Authorization, FileHash, HttpRequest, RefusalKind, UserId, VerifyError};
 
 use crate::api::app::{self, App};
 use crate::api::refusal::Refusal;
@@ -42,7 +42,7 @@ impl FromRequest<Arc<App>> for Signed {
         if FileHash::of(&body) != authorization.body_hash {
             return Err(Refusal::new(
                 StatusCode::BAD_REQUEST,
-                "the body's SHA-256 is not the signed one",
+                "the body's SHA-384 is not the signed one",
             ));
         }
         Ok(Self {
@@ -68,8 +68,9 @@ fn authorization(headers: &HeaderMap) -> Result<Authorization, Refusal> {
         .parse()
         .map_err(|_| unsigned())?;
     if authorization.protocol != PROTOCOL {
-        return Err(Refusal::new(
+        return Err(Refusal::of(
             StatusCode::BAD_REQUEST,
+            RefusalKind::UpdateApp,
             &format!("the server speaks protocol {PROTOCOL}: update the app"),
         ));
     }
@@ -78,8 +79,9 @@ fn authorization(headers: &HeaderMap) -> Result<Authorization, Refusal> {
 
 fn key_version(app: &App, user: UserId) -> Result<u32, Refusal> {
     let no_user = || {
-        Refusal::new(
+        Refusal::of(
             StatusCode::UNAUTHORIZED,
+            RefusalKind::UnknownUser,
             "no such user on this server: ask your Admin or a Lead for a connect key",
         )
     };
@@ -103,15 +105,19 @@ fn verify(
         let key = app.user_key(authorization.user, version);
         signing::verify(&key, request, &authorization.signature, now)
     };
-    let reason = match signs(key_version) {
+    let (kind, reason) = match signs(key_version) {
         Ok(()) => return Ok(()),
-        Err(VerifyError::OutsideWindow) => {
-            "the request's time is more than 60 s off the server's: check the clock"
+        Err(VerifyError::OutsideWindow) => (
+            RefusalKind::ClockOff,
+            "the request's time is more than 60 s off the server's: check the clock",
+        ),
+        Err(VerifyError::BadSignature) if (0..key_version).any(|old| signs(old).is_ok()) => (
+            RefusalKind::KeyReplaced,
+            "your key was replaced: paste the new connect key",
+        ),
+        Err(VerifyError::BadSignature) => {
+            (RefusalKind::Other, "the request's signature does not match")
         }
-        Err(VerifyError::BadSignature) if (0..key_version).any(|old| signs(old).is_ok()) => {
-            "your key was replaced: paste the new connect key"
-        }
-        Err(VerifyError::BadSignature) => "the request's signature does not match",
     };
-    Err(Refusal::new(StatusCode::UNAUTHORIZED, reason))
+    Err(Refusal::of(StatusCode::UNAUTHORIZED, kind, reason))
 }

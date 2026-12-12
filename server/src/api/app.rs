@@ -6,7 +6,9 @@ use axum::http::StatusCode;
 use rusqlite::Connection;
 use tlumach_sync::role;
 use tlumach_sync::signing;
-use tlumach_sync::{Action, ProjectId, Role, ServerSecret, Timestamp, UserId, UserKey};
+use tlumach_sync::{
+    Action, ProjectId, RefusalKind, Role, ServerSecret, Timestamp, UserId, UserKey,
+};
 
 use crate::api::presence_table::PresenceTable;
 use crate::api::refusal::Refusal;
@@ -68,8 +70,9 @@ impl App {
 }
 
 pub fn role(connection: &Connection, project: ProjectId, user: UserId) -> Result<Role, Refusal> {
-    people::role_in(connection, project, user)?.ok_or(Refusal::new(
+    people::role_in(connection, project, user)?.ok_or(Refusal::of(
         StatusCode::FORBIDDEN,
+        RefusalKind::NotMember,
         "you are not a member of this project",
     ))
 }

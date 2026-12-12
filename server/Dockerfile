@@ -9,6 +9,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo build --release --locked \
   && cp target/release/tlumach-server /usr/local/bin/
 
+# The same base as the web's backup.sh, so the server already has its layers
 FROM docker.io/library/debian:trixie-slim
 COPY --from=build /usr/local/bin/tlumach-server /usr/local/bin/
 # A new volume takes this owner and mode on its first mount

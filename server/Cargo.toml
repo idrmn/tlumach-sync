@@ -22,3 +22,6 @@ tower = { version = "0.5.3", default-features = false, features = ["limit"] }
 pedantic = { level = "warn", priority = -1 }
 # `#[expect]` instead: it warns once the lint it silences no longer fires.
 allow_attributes = "deny"
+dbg_macro = "deny"
+todo = "deny"
+redundant_clone = "deny"

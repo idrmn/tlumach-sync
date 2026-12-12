@@ -1,45 +1,20 @@
-use std::fmt;
-use std::str::FromStr;
-
 use serde::{Deserialize, Serialize};
+use strum::{Display, EnumString};
 
 use crate::op::OpKind;
-use crate::parse_error::ParseError;
 use crate::segment::{SegmentRecord, Status};
 
 /// Bottom up: the derived order makes a higher role compare greater.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Display, EnumString,
+)]
 #[serde(rename_all = "snake_case")]
+#[strum(serialize_all = "snake_case")]
 pub enum Role {
     Translator,
     Editor,
     Lead,
     Admin,
-}
-
-impl fmt::Display for Role {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Translator => "translator",
-            Self::Editor => "editor",
-            Self::Lead => "lead",
-            Self::Admin => "admin",
-        })
-    }
-}
-
-impl FromStr for Role {
-    type Err = ParseError;
-
-    fn from_str(text: &str) -> Result<Self, ParseError> {
-        match text {
-            "translator" => Ok(Self::Translator),
-            "editor" => Ok(Self::Editor),
-            "lead" => Ok(Self::Lead),
-            "admin" => Ok(Self::Admin),
-            _ => Err(ParseError::new("role")),
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,6 +1,12 @@
+---
+type: Reference
+title: tlumach-server reference
+description: The sync server's connect keys, roles, people actions, op permissions and requests.
+---
+
 # tlumach-server reference
 
-Setup: [README](../../README.md).
+Setup: [README](../../server/README.md).
 
 ## Connect key
 

@@ -93,6 +93,14 @@ pub fn server_role(connection: &Connection, user: UserId) -> Result<Option<Role>
     })
 }
 
+pub fn make_lead(connection: &Connection, user: UserId) -> Result<()> {
+    connection.execute(
+        "UPDATE users SET role = 'lead' WHERE id = ?1 AND role = 'member'",
+        [user.0],
+    )?;
+    leave_projects(connection, user)
+}
+
 fn leave_projects(connection: &Connection, user: UserId) -> Result<()> {
     connection.execute("DELETE FROM members WHERE user_id = ?1", [user.0])?;
     Ok(())
@@ -296,24 +304,27 @@ fn require_below(
 }
 
 fn new_key(connection: &Connection, secret: &ServerSecret, user: UserId) -> Result<ConnectKey> {
-    let key_version: u32 = connection
-        .query_row(
-            "UPDATE users SET key_version = key_version + 1 WHERE id = ?1 RETURNING key_version",
-            [user.0],
-            |row| row.get(0),
-        )
-        .optional()?
-        .ok_or_else(person_gone)?;
-    connect_key(connection, secret, user, key_version)
+    let bump = "UPDATE users SET key_version = key_version + 1 WHERE id = ?1 RETURNING key_version";
+    key_by(connection, secret, user, bump)
 }
 
 fn current_key(connection: &Connection, secret: &ServerSecret, user: UserId) -> Result<ConnectKey> {
+    key_by(
+        connection,
+        secret,
+        user,
+        "SELECT key_version FROM users WHERE id = ?1",
+    )
+}
+
+fn key_by(
+    connection: &Connection,
+    secret: &ServerSecret,
+    user: UserId,
+    key_version_sql: &str,
+) -> Result<ConnectKey> {
     let key_version: u32 = connection
-        .query_row(
-            "SELECT key_version FROM users WHERE id = ?1",
-            [user.0],
-            |row| row.get(0),
-        )
+        .query_row(key_version_sql, [user.0], |row| row.get(0))
         .optional()?
         .ok_or_else(person_gone)?;
     connect_key(connection, secret, user, key_version)
@@ -422,7 +433,7 @@ mod tests {
     #[test]
     fn inviting_a_lead_keeps_no_project_role_for_later() {
         let (connection, olena, project) = team();
-        set_lead(&connection, olena, true, Role::Admin).unwrap();
+        make_lead(&connection, olena).unwrap();
         let invite = MemberRequest {
             name: "Olena".to_owned(),
             role: Role::Editor,

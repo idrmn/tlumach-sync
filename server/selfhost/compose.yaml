@@ -1,4 +1,4 @@
-# tlumach-server on a machine of your own, behind Caddy or `tailscale serve`; see README.md.
+# tlumach-server on a machine of your own, behind Caddy or `tailscale serve`; see server/README.md.
 name: tlumach
 
 services:

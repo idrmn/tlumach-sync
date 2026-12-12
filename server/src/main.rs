@@ -2,6 +2,7 @@ mod api;
 mod cli;
 mod column;
 mod data;
+mod import;
 mod people;
 
 use std::env;
@@ -28,6 +29,7 @@ fn main() -> ExitCode {
         }
         Command::Serve { listen } => api::serve(&invocation.data, listen),
         Command::NewKey { name } => people::print_new_key(&invocation.data, &name),
+        Command::Import { export } => import::run(&invocation.data, &export),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

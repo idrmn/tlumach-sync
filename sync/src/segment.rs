@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use strum::{Display, EnumString};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Segment {
@@ -22,11 +23,19 @@ pub struct SegmentRecord {
     pub ignored_issues: Vec<String>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Display, EnumString)]
 #[serde(rename_all = "snake_case")]
+#[strum(serialize_all = "snake_case")]
 pub enum Status {
     New,
     Translated,
     Fuzzy,
     Approved,
+}
+
+impl Status {
+    #[must_use]
+    pub fn is_done(self) -> bool {
+        matches!(self, Self::Translated | Self::Approved)
+    }
 }

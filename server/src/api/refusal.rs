@@ -5,20 +5,26 @@ use axum::Json;
 use axum::extract::rejection::{PathRejection, QueryRejection};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use serde_json::json;
+use tlumach_sync::RefusalKind;
 
 use crate::people::Refused;
 
 #[derive(Debug)]
 pub struct Refusal {
     status: StatusCode,
+    kind: RefusalKind,
     reason: String,
 }
 
 impl Refusal {
     pub fn new(status: StatusCode, reason: &str) -> Self {
+        Self::of(status, RefusalKind::Other, reason)
+    }
+
+    pub fn of(status: StatusCode, kind: RefusalKind, reason: &str) -> Self {
         Self {
             status,
+            kind,
             reason: reason.to_owned(),
         }
     }
@@ -38,7 +44,11 @@ impl Refusal {
 
 impl IntoResponse for Refusal {
     fn into_response(self) -> Response {
-        (self.status, Json(json!({ "error": self.reason }))).into_response()
+        let body = tlumach_sync::Refusal {
+            kind: self.kind,
+            error: self.reason,
+        };
+        (self.status, Json(body)).into_response()
     }
 }
 

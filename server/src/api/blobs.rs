@@ -36,7 +36,7 @@ pub async fn put(
     if signed.body_hash != hash {
         return Err(Refusal::new(
             StatusCode::BAD_REQUEST,
-            "the body's SHA-256 is not the one in the path",
+            "the body's SHA-384 is not the one in the path",
         ));
     }
     let file = stored_file(&app, project, hash);

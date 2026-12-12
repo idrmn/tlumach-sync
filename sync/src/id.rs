@@ -1,6 +1,7 @@
 use std::fmt;
 use std::str::FromStr;
 
+use hex::FromHex as _;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha384};
 
@@ -28,7 +29,7 @@ impl FromStr for Id {
     type Err = ParseError;
 
     fn from_str(text: &str) -> Result<Self, ParseError> {
-        let bytes: [u8; 16] = decode_hex(text).ok_or(ParseError::new("id"))?;
+        let bytes = <[u8; 16]>::from_hex(text).map_err(|_| ParseError::new("id"))?;
         Ok(Self(u128::from_be_bytes(bytes)))
     }
 }
@@ -60,10 +61,7 @@ impl FileHash {
 
 impl fmt::Display for FileHash {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for byte in self.0 {
-            write!(f, "{byte:02x}")?;
-        }
-        Ok(())
+        f.write_str(&hex::encode(self.0))
     }
 }
 
@@ -71,7 +69,9 @@ impl FromStr for FileHash {
     type Err = ParseError;
 
     fn from_str(text: &str) -> Result<Self, ParseError> {
-        decode_hex(text).map(Self).ok_or(ParseError::new("SHA-384"))
+        <[u8; 48]>::from_hex(text)
+            .map(Self)
+            .map_err(|_| ParseError::new("SHA-384"))
     }
 }
 
@@ -87,15 +87,4 @@ impl TryFrom<String> for FileHash {
     fn try_from(text: String) -> Result<Self, ParseError> {
         text.parse()
     }
-}
-
-fn decode_hex<const N: usize>(text: &str) -> Option<[u8; N]> {
-    if text.len() != N * 2 || !text.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return None;
-    }
-    let mut bytes = [0; N];
-    for (byte, pair) in bytes.iter_mut().zip(text.as_bytes().chunks(2)) {
-        *byte = u8::from_str_radix(str::from_utf8(pair).ok()?, 16).ok()?;
-    }
-    Some(bytes)
 }
